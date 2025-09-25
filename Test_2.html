@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Calendrier de l'Avent 2025 de Pénélope NOËL !</title>
+  <style>
+    :root{
+      --bg:#0b1220; --card:#0f1724; --accent:#c94b4b; --light:#f8f7f3;
+    }
+    html,body{
+      height:100%;
+      margin:0;
+      font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+      color:var(--light);
+      background:linear-gradient(180deg,#000000 0%, #000000 60%);
+    }
+main {
+  padding:18px;
+  max-width:960px;
+  margin:0 auto;
+  background: url("assets/Fond_Calendrier_2k25_HTML.png") no-repeat center center;
+  background-size: cover;
+  border-radius: 12px;
+  padding: 20px;
+    }
+
+    header{
+      padding:22px 28px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between
+    }
+    h1{margin:0;font-size:20px;letter-spacing:0.6px}
+    .subtitle{font-size:13px;opacity:.85}
+
+    main{padding:18px;max-width:960px;margin:0 auto}
+    .calendar{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+    .cell{
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:10px;
+      padding:18px;
+      min-height:92px;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      cursor:pointer;
+      position:relative;
+      transition:transform .18s,box-shadow .18s;
+      box-shadow:0 2px 8px rgba(0,0,0,0.4)
+    }
+
+    .cell:hover{transform:translateY(-6px);box-shadow:0 14px 30px rgba(0,0,0,0.6)}
+    .cell.locked{opacity:.28;cursor:not-allowed;transform:none}
+    .cell h2{margin:0;font-size:26px}
+    .cell p{margin:6px 0 0 0;font-size:12px;opacity:.9}
+    .cell {
+      position: relative; /* nécessaire pour placer les chiffres en absolu */
+    }
+
+    .cell h2 {
+      position: absolute;
+      top: 8px;
+      right: 12px;
+      margin: 0;
+      font-size: 1.6rem;
+      font-weight: bold;
+    }
+
+    /* Impairs → gradient orange/doré */
+    .cell[data-day] h2 {
+      background: linear-gradient(90deg, #fef593, #fec536);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* Pairs → en blanc simple */
+    .cell.locked h2 {
+      color: white;
+      opacity: 0.6; /* tu peux ajuster (0.6 = un peu estompé) */
+    }
+
+
+    /* modal */
+    .overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:60}
+    .overlay.visible{display:flex}
+    .modal{
+      width:min(600px,96%);
+      max-height:86vh;
+      overflow:auto;
+      background:linear-gradient(90deg,#000000 0%, #000000 60%);
+      border-radius:12px;
+      padding:20px;
+      box-shadow:0 30px 60px rgba(2,6,23,0.8);
+      border:1px solid rgba(255,255,255,0.04)
+    }
+    .modal h3 {
+      font-size: 1.4rem;
+      font-weight: bold;
+      background: linear-gradient(90deg, #fef593, #fec536); /* Blanc → Orange */
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .modal .top{display:flex;justify-content:space-between;align-items:center}
+    .modal h3{margin:0}
+    .content{margin-top:14px}
+    button{background:var(--accent);border:none;padding:8px 12px;border-radius:8px;color:var(--light);cursor:pointer}
+
+    /* effet neige */
+    .snow{pointer-events:none;position:fixed;inset:0;z-index:40}
+    .flake{
+      position:absolute;
+      top:-10px;
+      background:var(--light);
+      opacity:.9;
+      border-radius:50%;
+      box-shadow:0 2px 6px rgba(0,0,0,0.2)
+    }
+
+    footer{padding:18px;text-align:center;opacity:.8}
+  </style>
+</head>
+<body>
+  <div class="snow" id="snow"></div>
+  <header>
+    <div>
+      <h1>Calendrier de l'Avent 2025 de Pénélope NOËL</h1>
+      <div class="subtitle">Clique sur tes jours impairs pour découvrir tes surprises 🎁</div>
+    </div>
+  </header>
+
+  <main>
+    <div class="calendar" id="calendar"></div>
+  </main>
+
+  <div class="overlay" id="overlay">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="top">
+        <h3 id="modalTitle">Jour —</h3>
+        <div><button id="closeModal">Fermer</button></div>
+      </div>
+      <div class="content" id="modalContent"></div>
+    </div>
+  </div>
+
+  <footer>
+    <small>Made in with ❤️ for you. You deserve the best B !</small>
+  </footer>
+
+  <!-- Musique d'ambiance (remplace le fichier par le tien dans /assets) -->
+  <audio id="bgMusic" loop src="assets/music.mp3"></audio>
+
+  <script>
+    // -------- CONFIGURATION DES CASES --------
+    // Ici tu définis le contenu de chaque jour impair (1,3,5,...23).
+    // Format :
+    // contents[numéro_du_jour] = {
+    //   type:'text|link|qr|audio|image',
+    //   title:'Titre court',
+    //   body:'Texte ou URL (ou chemin vers un fichier local dans /assets)',
+    //   hint:'Indice affiché sous le numéro'
+    // };
+
+    const DAYS = 24;
+    const contents = {};
+
+    // 🔽🔽 Exemple de configuration des jours 🔽🔽
+    contents[1] = {type:'text', title:'Le facteur est passé', body:"Il semblerait que tu aies reçu du courriel !"};
+    contents[3] = {type:'link', title:'Lien surprise', body:'https://open.spotify.com'};
+    contents[5] = {type:'image', title:'QR Code de Agent A', body:'assets/QR_Code_de_Agent_A.png'};
+    contents[7] = {type:'audio', title:'Un mot enregistré', body:'assets/audio1.mp3'};
+    contents[9] = {type:'image', title:'Une photo', body:'assets/sample.jpg'};
+    contents[11] = {type:'...', title:'...', body:'...'};
+    contents[13] = {type:'...', title:'...', body:'...'};
+    contents[15] = {type:'...', title:'...', body:'...'};
+    contents[17] = {type:'...', title:'...', body:'...'};
+    contents[19] = {type:'...', title:'...', body:'...'};
+    contents[21] = {type:'...', title:'...', body:'...'};
+    contents[23] = {type:'...', title:'...', body:'...'};
+
+    // -------- CREATION DU CALENDRIER --------
+    const calendarEl = document.getElementById('calendar');
+    function buildCalendar(){
+      calendarEl.innerHTML = '';
+      for(let i=1;i<=DAYS;i++){
+        const el = document.createElement('div');
+        el.className = 'cell';
+        if(i%2===0){
+          // case paire → verrouillée
+          el.classList.add('locked');
+          el.innerHTML = `<h2>${i}</h2>`;
+        } else {
+          // case impaire → activable
+          el.setAttribute('data-day',i);
+          const hint = contents[i]?.hint || '';
+          el.innerHTML = `<h2>${i}</h2><p>${hint}</p>`;
+          el.addEventListener('click',()=>openDay(i));
+        }
+        calendarEl.appendChild(el);
+      }
+    }
+    buildCalendar();
+
+
+    // -------- OUVERTURE D'UNE CASE --------
+    const overlay = document.getElementById('overlay');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalContent = document.getElementById('modalContent');
+
+    function openDay(day){
+      const c = contents[day];
+      if(!c){
+        // si aucun contenu défini → message par défaut
+        showModal(day,{type:'text',title:'Pas encore prêt',body:"La surprise de ce jour n'est pas encore ajoutée."});
+        return;
+      }
+      showModal(day,c);
+    }
+
+    function showModal(day,c){
+      modalTitle.textContent = `Jour ${day} — ${c.title || ''}`;
+      modalContent.innerHTML = '';
+
+      if(c.type==='text'){
+        modalContent.innerHTML = `<div style='font-size:16px;line-height:1.5'>${escapeHtml(c.body).replace(/\\n/g,'<br>')}</div>`;
+      } else if(c.type==='link'){
+        modalContent.innerHTML = `<a href="${c.body}" target="_blank">${c.body}</a>`;
+      } else if(c.type==='qr'){
+        modalContent.innerHTML = `<img src="https://chart.googleapis.com/chart?cht=qr&chs=240x240&chl=${encodeURIComponent(c.body)}" alt="QR code">`;
+      } else if(c.type==='audio'){
+        modalContent.innerHTML = `<audio controls autoplay src="${c.body}" style="width:100%"></audio>`;
+      } else if(c.type==='image'){
+        modalContent.innerHTML = `<img src="${c.body}" style="max-width:100%;border-radius:8px">`;
+      }
+
+      overlay.classList.add('visible');
+    }
+
+    document.getElementById('closeModal').addEventListener('click',()=>{
+      overlay.classList.remove('visible');
+      stopAllAudioInModal();
+    });
+
+    function stopAllAudioInModal(){
+      const audios = overlay.querySelectorAll('audio');
+      audios.forEach(a=>a.pause());
+    }
+
+    // -------- UTILITAIRE : éviter l’injection HTML --------
+    function escapeHtml(str){
+      return String(str||'').replace(/[&<>\"']/g,function(s){
+        return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[s]
+      });
+    }
+
+    // -------- EFFET NEIGE --------
+    const snowEl = document.getElementById('snow');
+    function makeSnow(){
+      snowEl.innerHTML='';
+      for(let i=0;i<40;i++){
+        const f = document.createElement('div');
+        f.className='flake';
+        const size = Math.random()*6+4;
+        f.style.width=size+'px'; f.style.height=size+'px';
+        f.style.left = Math.random()*100+'%';
+        f.style.opacity = Math.random()*0.8+0.2;
+        f.style.top = Math.random()*-40+'px';
+        snowEl.appendChild(f);
+        animateFall(f, Math.random()*14000+8000);
+      }
+    }
+    function animateFall(el,duration){
+      const startX = parseFloat(el.style.left);
+      const endX = startX + (Math.random()*20-10);
+      let start = null;
+      function frame(t){
+        if(!start) start=t;
+        const p=(t-start)/duration;
+        if(p>1){
+          el.style.top='-10px';
+          el.style.left=(Math.random()*100)+'%';
+          start=null;
+          requestAnimationFrame(frame);
+          return
+        }
+        el.style.top = (p*120)+'%';
+        el.style.left = (startX + (endX-startX)*p)+'%';
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    }
+    makeSnow();
+  </script>
+</body>
+</html>
